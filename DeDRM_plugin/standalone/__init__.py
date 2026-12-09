@@ -37,12 +37,6 @@ OPT_SHORT_TO_LONG = [
 
 import os, sys
 
-# When executed as a module ("python -m DeDRM_plugin.standalone.__init__"),
-# this file becomes '__main__'. Ensure the package name also maps to this
-# module so that sibling modules can reliably import it.
-if __name__ == "__main__":
-    sys.modules.setdefault('DeDRM_plugin.standalone.__init__', sys.modules[__name__])
-
 
 global _additional_data
 global _additional_params
@@ -53,8 +47,6 @@ _function = None
 
 global config_file_path
 config_file_path = "dedrm.json"
-
-# Path to a Kindle voucher key file passed via --keyfile now in remove_drm
 
 def print_fname(f, info):
     print("  " + f.ljust(15) + " " + info)
@@ -80,13 +72,13 @@ def print_std_usage(name, param_string):
         print("  python3 DeDRM_plugin.zip "+name+" "+param_string, file=sys.stderr)
 
 def print_err_header():
-    from ..__version import PLUGIN_NAME, PLUGIN_VERSION
+    from __init__ import PLUGIN_NAME, PLUGIN_VERSION # type: ignore
 
     print(PLUGIN_NAME + " v" + PLUGIN_VERSION + " - DRM removal plugin by noDRM")
     print()
 
 def print_help():
-    from ..__version import PLUGIN_NAME, PLUGIN_VERSION
+    from __version import PLUGIN_NAME, PLUGIN_VERSION
     print(PLUGIN_NAME + " v" + PLUGIN_VERSION + " - DRM removal plugin by noDRM")
     print("Based on DeDRM Calibre plugin by Apprentice Harper, Apprentice Alf and others.")
     print("See https://github.com/noDRM/DeDRM_tools for more information.")
@@ -106,7 +98,7 @@ def print_help():
     # TODO: All parameters that are global should be listed here.
 
 def print_credits():
-    from ..__version import PLUGIN_NAME, PLUGIN_VERSION
+    from __version import PLUGIN_NAME, PLUGIN_VERSION
     print(PLUGIN_NAME + " v" + PLUGIN_VERSION + " - Calibre DRM removal plugin by noDRM")
     print("Based on DeDRM Calibre plugin by Apprentice Harper, Apprentice Alf and others.")
     print("See https://github.com/noDRM/DeDRM_tools for more information.")
@@ -129,19 +121,16 @@ def handle_single_argument(arg, next):
     used_up = 0
     global _additional_params
     global config_file_path
-    if arg in ["--username", "--password", "--output", "--outputdir", "--keyfile"]:
+    
+    if arg in ["--username", "--password", "--output", "--outputdir"]: 
         used_up = 1
         _additional_params.append(arg)
-        if next is None or len(next) == 0:
+        if next is None or len(next) == 0: 
             print_err_header()
             print("Missing parameter for argument " + arg, file=sys.stderr)
             sys.exit(1)
         else:
-            val = next[0]
-            if arg == "--keyfile":
-                _additional_params.append(val)
-            else:
-                _additional_params.append(val)
+            _additional_params.append(next[0])
     
     elif arg == "--config":
         if next is None or len(next) == 0: 
@@ -149,7 +138,7 @@ def handle_single_argument(arg, next):
             print("Missing parameter for argument " + arg, file=sys.stderr)
             sys.exit(1)
 
-        config_file_path = next[0]
+        config_file_path = os.path.abspath(next[0])
         used_up = 1
 
     elif arg in ["--help", "--credits", "--verbose", "--quiet", "--extract", "--import", "--overwrite", "--force"]:
@@ -184,15 +173,15 @@ def execute_action(action, filenames, params):
         sys.exit(0)
     
     elif action == "passhash": 
-        from .passhash import perform_action
+        from standalone.passhash import perform_action
         perform_action(params, filenames)
 
     elif action == "remove_drm":
         if not os.path.isfile(os.path.abspath(config_file_path)):
-            print("Config file missing ...")
-        
-        from .remove_drm import perform_action
-        perform_action(params, filenames)
+            print("Config file not found — will use defaults and auto-discover keys.")
+
+        from standalone.remove_drm import perform_action
+        sys.exit(perform_action(params, filenames))
         
     elif action == "config":
         import prefs
@@ -208,13 +197,14 @@ def main(argv):
     skip_opts = False
 
     # First element is always the ZIP name, remove that. 
-    #if not arguments[0].lower().endswith(".zip") and not "calibre" in sys.modules:
-    #    print("Warning: File name does not end in .zip ...")
-    #    print(arguments)
+    if not arguments[0].lower().endswith(".zip") and not "calibre" in sys.modules:
+        print("Warning: File name does not end in .zip ...")
+        print(arguments)
     arguments.pop(0)
 
     while len(arguments) > 0:
         arg = arguments.pop(0)
+
         if arg == "--":
             skip_opts = True
             continue

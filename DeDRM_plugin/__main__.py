@@ -27,12 +27,8 @@ Run DeDRM plugin without Calibre.
 
 # Import __init__.py from the standalone folder so we can have all the 
 # standalone / non-Calibre code in that subfolder.
-try:
-  import standalone.__init__ as mdata
-  mn=mdata.main
-except:
-  from . import standalone
-  mdata=standalone.main
-  mn=mdata
+
+import standalone as mdata
 import sys
-mn(sys.argv)
+
+mdata.main(sys.argv)

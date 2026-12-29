@@ -66,10 +66,6 @@ def readEncodedNumber(file):
         data = -data
     return data
 
-# Get a length prefixed string from the file
-def lengthPrefixString(data):
-    return encodeNumber(len(data))+data
-
 def readString(file):
     stringLength = readEncodedNumber(file)
     if (stringLength == None):
@@ -107,6 +103,7 @@ class Dictionary(object):
         self.size = readEncodedNumber(self.fo)
         for i in range(self.size):
             self.stable.append(self.escapestr(readString(self.fo)))
+        self.fo.close()
         self.pos = 0
     def escapestr(self, str):
         str = str.replace(b'&',b'&amp;')
